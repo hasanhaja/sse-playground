@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Todos</title>
+  </head>
+  <body>
+    <main>
+      <h1>Todos</h1>
+      <section>
+        <h2>Messages from the server</h2>
+        <ul id="messages">
+        </ul>
+      </section>
+    </main>
+    <script type="module">
+      const messages = document.getElementById("messages");
+      
+      fetch("/sse")
+        .then(response => {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+
+          reader.read()
+            .then(function process({ done, value }) {
+              if (done) {
+                console.log("[INFO] Stream complete");
+                return;
+              }
+
+              const decoded = decoder.decode(value, { stream: true });
+              const chunk = (decoded.split("data: ")[1]).trim();
+              const message = document.createElement("li");
+              message.textContent = chunk;
+              messages.prepend(message);
+
+              return reader.read().then(process);
+            });
+        });
+    </script>
+  </body>
+</html>
